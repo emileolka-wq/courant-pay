@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Courant Pay</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0b5cab">
+<meta name="claude:search" content="Démonstration d’une application d’achat de courant prépayé. On saisit un compteur, un montant et un numéro, puis un paiement simulé affiche un code fictif. Page animée avec logo éclair.">
+<style>
+/* 1. COULEURS : modifiez-les ici */
+:root { --fond:#eef3f8; --carte:#fff; --texte:#10243a; --principal:#0b5cab; --jaune:#ffc21a; color-scheme:light; }
+@media (prefers-color-scheme:dark) { :root { --fond:#0c1826; --carte:#15263a; --texte:#eef4fb; --principal:#3d93e6; color-scheme:dark; } }
+* { box-sizing:border-box; }
+body { margin:0; padding:16px; background:var(--fond); color:var(--texte); font:16px/1.5 system-ui,sans-serif; }
+main { max-width:420px; margin:auto; }
+h1 { font-size:1.5rem; border-bottom:6px solid var(--jaune); padding-bottom:8px; }
+form, #recu { background:var(--carte); padding:16px; border-radius:12px; margin-bottom:16px; }
+label { display:block; margin-bottom:12px; font-weight:600; }
+input, select, button { width:100%; padding:12px; font:inherit; border-radius:8px; border:1px solid #8aa; margin-top:4px; background:var(--carte); color:var(--texte); }
+button { background:var(--principal); color:#fff; border:0; font-weight:700; }
+#code { font-size:1.35rem; font-weight:700; text-align:center; }
+
+/* 5. ANIMATIONS */
+h1 { border:0; }
+#fil { display:block; width:100%; height:60px; margin-bottom:12px; }
+#fil path { fill:none; stroke:var(--jaune); stroke-width:4; stroke-linejoin:round; stroke-dasharray:60 20; animation:courant 1s linear infinite; }
+@keyframes courant { to { stroke-dashoffset:-80; } }
+form { animation:entree .6s ease-out both; }
+@keyframes entree { from { opacity:0; transform:translateY(24px); } }
+input:focus, select:focus { outline:3px solid var(--jaune); }
+button { transition:transform .15s; cursor:pointer; }
+button:active { transform:scale(.96); }
+button:disabled { background:linear-gradient(90deg,#0b5cab,#3d93e6,#0b5cab); background-size:200%; animation:charge 1s linear infinite; }
+@keyframes charge { to { background-position:-200%; } }
+#recu:not([hidden]) { animation:entree .5s ease-out both; }
+#jauge { height:14px; border-radius:7px; background:#8884; overflow:hidden; }
+#jauge i { display:block; height:100%; background:var(--jaune); transform-origin:left; animation:remplir 1.4s ease-out both; }
+@keyframes remplir { from { transform:scaleX(0); } }
+#code span { display:inline-block; margin:0 3px; animation:tombe .4s ease-out both; }
+@keyframes tombe { from { opacity:0; transform:translateY(-18px); } }
+@media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
+h1 { font-size:2.2rem; margin:0; padding:0; text-align:center; }
+.signature { margin:0 0 16px; text-align:center; font-style:italic; font-weight:600; }
+.logo { display:block; width:96px; margin:0 auto 8px; }
+body { padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); }
+/* 6. FOUDRE */
+#zone { position:relative; padding-top:56px; min-height:130px; }
+#eclair { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
+#eclair polyline { fill:none; stroke:var(--jaune); stroke-width:3; stroke-linejoin:round; filter:drop-shadow(0 0 6px var(--jaune)); }
+#code { min-height:4em; margin:0; }
+#code b { display:inline-block; animation:brule .7s ease-out both; }
+@keyframes brule { from { color:var(--jaune); text-shadow:0 0 14px var(--jaune),0 0 28px var(--principal); transform:scale(1.6); } }
+/* 7. CONFIRMATION SIMULÉE */
+#confirm { background:var(--carte); padding:16px; border-radius:12px; margin-bottom:16px; border:3px solid var(--jaune); text-align:center; }
+#confirm:not([hidden]) { animation:entree .4s ease-out both; }
+#confirm button { margin-top:8px; }
+#annuler { background:#667; }
+</style>
+</head>
+<body>
+<main>
+  <svg id="fil" viewBox="0 0 400 60" aria-hidden="true"><path d="M0 30H140L165 8L190 52L215 14L235 30H400"/></svg>
+  <svg class="logo" viewBox="0 0 100 100" role="img" aria-label="Logo Courant Pay">
+    <rect width="100" height="100" rx="26" fill="#0b5cab"/>
+    <path d="M71 27A31 31 0 1 0 71 73" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+    <path d="M60 18L37 55H52L45 83L72 43H56Z" fill="#ffc21a"/>
+  </svg>
+  <h1>Courant Pay</h1>
+  <p class="signature">By OLKA</p>
+  <p><strong>Démonstration :</strong> aucun argent n’est débité et le code est faux. Application non affiliée à la SNEL.</p>
+
+  <form id="achat">
+    <label>Numéro du compteur (11 chiffres)
+      <input id="compteur" inputmode="numeric" pattern="[0-9]{11}" maxlength="11" required>
+    </label>
+    <label>Montant (FC)
+      <input id="montant" type="number" min="1000" step="500" required>
+    </label>
+    <label>Moyen de paiement
+      <select id="moyen"><option>M-Pesa</option><option>Orange Money</option><option>Airtel Money</option></select>
+    </label>
+    <label>Numéro de téléphone à débiter (10 chiffres)
+      <input id="telephone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="0XXXXXXXXX" pattern="0[0-9]{9}" maxlength="10" required>
+    </label>
+    <button>Simuler le paiement</button>
+  </form>
+
+  <section id="confirm" hidden>
+    <h2>Confirmez le paiement sur votre téléphone</h2>
+    <p><strong>Simulation :</strong> aucune demande n’est envoyée et aucun code PIN n’est demandé.</p>
+    <p id="detail"></p>
+    <button type="button" id="valider">Confirmer (simulation)</button>
+    <button type="button" id="annuler">Annuler</button>
+  </section>
+
+  <section id="recu" hidden>
+    <p id="resume"></p>
+    <div id="zone"><svg id="eclair" aria-hidden="true"><polyline></polyline></svg><p id="code"></p></div>
+    <div id="jauge"><i></i></div>
+    <p id="unites"></p>
+  </section>
+</main>
+
+<script>
+/* 2. RÉGLAGES : prix fictif, à remplacer */
+const PRIX_DU_KWH = 200; // en FC
+
+/* 3. PAIEMENT SIMULÉ : plus tard, votre serveur appellera ici l’opérateur puis le fournisseur de codes */
+function simulerAchat() {
+  let chiffres = "";
+  for (let i = 0; i < 20; i++) chiffres += Math.floor(Math.random() * 10);
+  return chiffres.match(/.{4}/g).join(" ");
+}
+
+/* La foudre écrit le code, chiffre par chiffre */
+function ecrireAvecFoudre(code, fin) {
+  const zone = document.getElementById("zone");
+  const texte = document.getElementById("code");
+  const trait = document.querySelector("#eclair polyline");
+  texte.textContent = "";
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { texte.textContent = code; fin(); return; }
+  let i = 0;
+  (function suivant() {
+    if (i >= code.length) { trait.setAttribute("points", ""); fin(); return; }
+    const c = code[i++];
+    if (c === " ") { texte.append(" "); suivant(); return; }
+    const chiffre = document.createElement("b");
+    chiffre.textContent = c;
+    texte.append(chiffre);
+    const z = zone.getBoundingClientRect(), d = chiffre.getBoundingClientRect();
+    const x = d.left - z.left + d.width / 2, y = d.top - z.top;
+    const points = [`${z.width / 2},0`];
+    for (let n = 1; n < 6; n++) points.push(`${z.width / 2 + (x - z.width / 2) * n / 6 + (Math.random() - 0.5) * 36},${y * n / 6}`);
+    points.push(`${x},${y}`);
+    trait.setAttribute("points", points.join(" "));
+    setTimeout(suivant, 140);
+  })();
+}
+
+/* 4. AFFICHAGE DU REÇU */
+document.getElementById("achat").addEventListener("submit", function (e) {
+  e.preventDefault();
+  const $ = id => document.getElementById(id);
+  const bouton = this.querySelector("button");
+  const montant = Number($("montant").value);
+  const resume = `Compteur ${$("compteur").value}, ${montant} FC par ${$("moyen").value}, numéro débité (simulation) : ${$("telephone").value}. Code de test :`;
+  bouton.disabled = true;
+  bouton.textContent = "En attente de confirmation…";
+  $("recu").hidden = true;
+  $("detail").textContent = `${montant} FC par ${$("moyen").value}, numéro ${$("telephone").value}`;
+  $("confirm").hidden = false;
+  $("confirm").scrollIntoView({ block: "nearest" });
+  $("annuler").onclick = function () {
+    $("confirm").hidden = true;
+    bouton.disabled = false;
+    bouton.textContent = "Simuler le paiement";
+  };
+  $("valider").onclick = function () {
+    $("confirm").hidden = true;
+    bouton.textContent = "Génération du code…";
+    $("resume").textContent = resume;
+    $("unites").textContent = `Environ ${(montant / PRIX_DU_KWH).toFixed(1)} kWh (tarif fictif)`;
+    $("recu").hidden = false;
+    $("recu").scrollIntoView({ block: "nearest" });
+    ecrireAvecFoudre(simulerAchat(), function () {
+      bouton.disabled = false;
+      bouton.textContent = "Simuler le paiement";
+    });
+  };
+});
+</script>
+</body>
+</html>
